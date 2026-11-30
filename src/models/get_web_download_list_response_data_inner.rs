@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GetWebDownloadListResponseDataInner {
-    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
-    pub id: Option<i64>,
+    #[serde(rename = "id")]
+    pub id: i64,
     #[serde(rename = "created_at", skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(rename = "updated_at", skip_serializing_if = "Option::is_none")]
@@ -38,7 +38,7 @@ pub struct GetWebDownloadListResponseDataInner {
     #[serde(rename = "size", skip_serializing_if = "Option::is_none")]
     pub size: Option<i64>,
     #[serde(rename = "download_id", skip_serializing_if = "Option::is_none")]
-    pub download_id: Option<String>,
+    pub download_id: Option<i64>,
     #[serde(rename = "files", skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<models::GetTorrentListResponseDataInnerFilesInner>>,
     #[serde(rename = "active", skip_serializing_if = "Option::is_none")]
@@ -66,9 +66,9 @@ pub struct GetWebDownloadListResponseDataInner {
 }
 
 impl GetWebDownloadListResponseDataInner {
-    pub fn new() -> GetWebDownloadListResponseDataInner {
+    pub fn new(id: i64) -> GetWebDownloadListResponseDataInner {
         GetWebDownloadListResponseDataInner {
-            id: None,
+            id,
             created_at: None,
             updated_at: None,
             auth_id: None,

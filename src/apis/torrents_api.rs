@@ -127,18 +127,52 @@ pub struct GetTorrentInfoFromFileParams {
 /// struct for passing parameters to the method [`get_torrent_list`]
 #[derive(Clone, Debug, Default)]
 pub struct GetTorrentListParams {
-    /// Determines the torrent requested, will return an object rather than list. Optional.
+    /// Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional.
     pub id: Option<i64>,
     /// Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls.
     pub bypass_cache: Option<bool>,
-    /// Determines the offset of items to get from the database. Default is 0. Optional.
+    /// Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional.
     pub offset: Option<i64>,
     /// Determines the number of items to recieve per request. Default is 1000. Optional.
     pub limit: Option<i64>,
     /// Exclude files from response. Optional
     pub files: Option<bool>,
-    /// Shows only active downloads. Optional
-    pub active: Option<bool>
+    /// Shows only active (true) or only inactive (false) downloads. Optional.
+    pub active: Option<bool>,
+    /// Shows only cached (true) or only uncached (false) torrents. Optional.
+    pub cached: Option<bool>,
+    /// Shows only airlocked (true) or only not airlocked (false) torrents. Optional.
+    pub airlocked: Option<bool>,
+    /// Shows only torrents with at least one tag (true), or with no tags (false). Optional.
+    pub has_tags: Option<bool>,
+    /// Shows only torrents with these tags, ignoring case. Repeat it for several tags. Optional.
+    pub tag: Option<Vec<String>>,
+    /// How several tags match. `any` (the default) needs one of them, `all` needs every one. Optional.
+    pub tag_match: Option<String>,
+    /// Shows only torrents in one of these download states. Exact match, ignoring case. Repeat it for several states. Optional.
+    pub download_state: Option<Vec<String>>,
+    /// Shows only torrents whose progress, from 0 to 1, passes every comparison given. Each value is `op:number`. Repeat it to combine comparisons, for example `progress=gte:0.5&progress=lt:1`. Optional.
+    pub progress: Option<Vec<String>>,
+    /// Shows only torrents whose download speed, in bytes per second, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub download_speed: Option<Vec<String>>,
+    /// Shows only torrents whose ETA, in seconds, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons, for example `eta=gte:60&eta=lt:3600`. Optional.
+    pub eta: Option<Vec<String>>,
+    /// Shows only torrents whose size, in bytes, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub size: Option<Vec<String>>,
+    /// Shows only private (true) or only public (false) torrents. Optional.
+    pub private: Option<bool>,
+    /// Shows only torrents set to keep seeding after they complete (true), or not (false). Optional.
+    pub seed: Option<bool>,
+    /// Shows only torrents added with a magnet link (true), or without one (false). Optional.
+    pub has_magnet: Option<bool>,
+    /// Shows only torrents whose number of seeds passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub seeds: Option<Vec<String>>,
+    /// Shows only torrents whose number of peers passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub peers: Option<Vec<String>>,
+    /// Shows only torrents whose upload speed, in bytes per second, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub upload_speed: Option<Vec<String>>,
+    /// Shows only torrents whose ratio passes every comparison given. Each value is `op:number`. Repeat it to combine comparisons, for example `ratio=gte:1`. Optional.
+    pub ratio: Option<Vec<String>>
 }
 
 /// struct for passing parameters to the method [`magnet_to_file`]
@@ -922,7 +956,7 @@ pub async fn get_torrent_info_from_file(configuration: &configuration::Configura
     }
 }
 
-/// ### Overview  Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.  #### Download States:  - \"downloading\" -> The torrent is currently downloading.  - \"uploading\" -> The torrent is currently seeding.  - \"stalled (no seeds)\" -> The torrent is trying to download, but there are no seeds connected to download from.  - \"paused\" -> The torrent is paused.  - \"completed\" -> The torrent is completely downloaded. Do not use this for download completion status.  - \"cached\" -> The torrent is cached from the server.  - \"metaDL\" -> The torrent is downloading metadata from the hoard.  - \"checkingResumeData\" -> The torrent is checking resumable data.   All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+/// ### Overview  Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.  Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.  A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.  #### Download States:  - \"downloading\" -> The torrent is currently downloading.  - \"uploading\" -> The torrent is currently seeding.  - \"stalled (no seeds)\" -> The torrent is trying to download, but there are no seeds connected to download from.  - \"paused\" -> The torrent is paused.  - \"completed\" -> The torrent is completely downloaded. Do not use this for download completion status.  - \"cached\" -> The torrent is cached from the server.  - \"metaDL\" -> The torrent is downloading metadata from the hoard.  - \"checkingResumeData\" -> The torrent is checking resumable data.   All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.  - The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{\"detail\": [...]}`), not the usual response.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 pub async fn get_torrent_list(configuration: &configuration::Configuration, params: GetTorrentListParams) -> Result<models::GetTorrentListResponse, Error<GetTorrentListError>> {
 
     let uri_str = format!("{}/v1/api/torrents/mylist", configuration.base_path);
@@ -945,6 +979,87 @@ pub async fn get_torrent_list(configuration: &configuration::Configuration, para
     }
     if let Some(ref param_value) = params.active {
         req_builder = req_builder.query(&[("active", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.cached {
+        req_builder = req_builder.query(&[("cached", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.airlocked {
+        req_builder = req_builder.query(&[("airlocked", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.has_tags {
+        req_builder = req_builder.query(&[("has_tags", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.tag {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("tag".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("tag", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.tag_match {
+        req_builder = req_builder.query(&[("tag_match", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.download_state {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("download_state".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("download_state", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.progress {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("progress".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("progress", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.download_speed {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("download_speed".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("download_speed", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.eta {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("eta".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("eta", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.size {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("size".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("size", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.private {
+        req_builder = req_builder.query(&[("private", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.seed {
+        req_builder = req_builder.query(&[("seed", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.has_magnet {
+        req_builder = req_builder.query(&[("has_magnet", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.seeds {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("seeds".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("seeds", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.peers {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("peers".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("peers", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.upload_speed {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("upload_speed".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("upload_speed", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.ratio {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("ratio".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("ratio", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
     }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());

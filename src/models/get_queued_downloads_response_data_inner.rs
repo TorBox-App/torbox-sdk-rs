@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GetQueuedDownloadsResponseDataInner {
-    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
-    pub id: Option<i64>,
+    #[serde(rename = "id")]
+    pub id: i64,
     #[serde(rename = "created_at", skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(rename = "magnet", skip_serializing_if = "Option::is_none")]
@@ -34,9 +34,9 @@ pub struct GetQueuedDownloadsResponseDataInner {
 }
 
 impl GetQueuedDownloadsResponseDataInner {
-    pub fn new() -> GetQueuedDownloadsResponseDataInner {
+    pub fn new(id: i64) -> GetQueuedDownloadsResponseDataInner {
         GetQueuedDownloadsResponseDataInner {
-            id: None,
+            id,
             created_at: None,
             magnet: None,
             torrent_file: None,

@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**id** | Option<**i64**> |  | [optional]
+**id** | **i64** |  | 
 **auth_id** | Option<**String**> |  | [optional]
 **server** | Option<**f64**> |  | [optional]
 **hash** | Option<**String**> |  | [optional]

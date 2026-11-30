@@ -19,8 +19,8 @@ pub struct GetUserRssFeedsResponse {
     pub error: Option<String>,
     #[serde(rename = "detail")]
     pub detail: String,
-    #[serde(rename = "data", skip_serializing_if = "Option::is_none")]
-    pub data: Option<Vec<models::GetUserRssFeedsResponseDataInner>>,
+    #[serde(rename = "data", default, with = "::serde_with::rust::double_option", skip_serializing_if = "Option::is_none")]
+    pub data: Option<Option<serde_json::Value>>,
 }
 
 impl GetUserRssFeedsResponse {

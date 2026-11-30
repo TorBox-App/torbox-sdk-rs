@@ -15,7 +15,7 @@ use crate::apis::configuration::Configuration;
 use crate::apis::Error as ApiError;
 
 pub const DEFAULT_BASE_URL: &str = "https://api.torbox.app";
-pub const SDK_VERSION: &str = "9.3.2026112508";
+pub const SDK_VERSION: &str = "9.3.2026113002";
 
 /// An answer with `success: false` or an error status. `error` is the stable code (e.g. `BAD_TOKEN`), `detail` the
 /// message for people. `status` is `None` when a 200 answer said `success: false` or the request never got an answer.

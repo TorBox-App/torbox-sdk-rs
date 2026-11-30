@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GetUserRssFeedsResponseDataInner {
-    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
-    pub id: Option<i64>,
+    #[serde(rename = "id")]
+    pub id: i64,
     #[serde(rename = "created_at", skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(rename = "last_checked", skip_serializing_if = "Option::is_none")]
@@ -50,9 +50,9 @@ pub struct GetUserRssFeedsResponseDataInner {
 }
 
 impl GetUserRssFeedsResponseDataInner {
-    pub fn new() -> GetUserRssFeedsResponseDataInner {
+    pub fn new(id: i64) -> GetUserRssFeedsResponseDataInner {
         GetUserRssFeedsResponseDataInner {
-            id: None,
+            id,
             created_at: None,
             last_checked: None,
             auth_id: None,

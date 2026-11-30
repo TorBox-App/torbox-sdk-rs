@@ -105,7 +105,7 @@ pub async fn control_queued_downloads(configuration: &configuration::Configurati
     }
 }
 
-/// ### Overview  Retrieves all of a user's queued downloads by type. If you want to get all 3 types, \"torrent\", \"usenet\" and \"webdl\" then you will need to run this request 3 times, each with the different type.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+/// ### Overview  Retrieves all of a user's queued downloads by type. If you want to get all 3 types, \"torrent\", \"usenet\" and \"webdl\" then you will need to run this request 3 times, each with the different type.  Without an `id`, the `data` key is a list of queued downloads. With an `id`, it is that one queued download as an object, not a list of one.  A field that has no value is `null`: `torrent_file` when the download was queued from a link, `magnet` when a usenet download was queued from a file, and the overrides when none were given.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 pub async fn get_queued_downloads(configuration: &configuration::Configuration, params: GetQueuedDownloadsParams) -> Result<models::GetQueuedDownloadsResponse, Error<GetQueuedDownloadsError>> {
 
     let uri_str = format!("{}/v1/api/queued/getqueued", configuration.base_path);

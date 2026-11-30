@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GetTorrentListResponseDataInner {
-    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
-    pub id: Option<i64>,
+    #[serde(rename = "id")]
+    pub id: i64,
     #[serde(rename = "auth_id", skip_serializing_if = "Option::is_none")]
     pub auth_id: Option<String>,
     #[serde(rename = "server", skip_serializing_if = "Option::is_none")]
@@ -94,9 +94,9 @@ pub struct GetTorrentListResponseDataInner {
 }
 
 impl GetTorrentListResponseDataInner {
-    pub fn new() -> GetTorrentListResponseDataInner {
+    pub fn new(id: i64) -> GetTorrentListResponseDataInner {
         GetTorrentListResponseDataInner {
-            id: None,
+            id,
             auth_id: None,
             server: None,
             hash: None,

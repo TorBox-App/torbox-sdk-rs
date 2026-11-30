@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**id** | Option<**i64**> |  | [optional]
+**id** | **i64** |  | 
 **created_at** | Option<**String**> |  | [optional]
 **updated_at** | Option<**String**> |  | [optional]
 **auth_id** | Option<**String**> |  | [optional]
@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 **eta** | Option<**f64**> |  | [optional]
 **progress** | Option<**f64**> |  | [optional]
 **size** | Option<**i64**> |  | [optional]
-**download_id** | Option<**String**> |  | [optional]
+**download_id** | Option<**i64**> |  | [optional]
 **files** | Option<[**Vec<models::GetTorrentListResponseDataInnerFilesInner>**](GetTorrentListResponseDataInnerFilesInner.md)> |  | [optional]
 **active** | Option<**bool**> |  | [optional]
 **cached** | Option<**bool**> |  | [optional]

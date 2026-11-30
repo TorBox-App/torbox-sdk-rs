@@ -4,7 +4,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**id** | Option<**i64**> |  | [optional]
+**id** | **i64** |  | 
 **created_at** | Option<**String**> |  | [optional]
 **last_checked** | Option<**String**> |  | [optional]
 **auth_id** | Option<**String**> |  | [optional]

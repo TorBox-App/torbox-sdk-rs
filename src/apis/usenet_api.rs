@@ -90,18 +90,38 @@ pub struct GetUsenetCachedAvailabilityBatchParams {
 /// struct for passing parameters to the method [`get_usenet_list`]
 #[derive(Clone, Debug, Default)]
 pub struct GetUsenetListParams {
-    /// Determines the usenet download requested, will return an object rather than list. Optional.
+    /// Determines the usenet download requested, will return an object rather than list. Filters are ignored. Optional.
     pub id: Option<i64>,
     /// Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls.
     pub bypass_cache: Option<bool>,
-    /// Determines the offset of items to get from the database. Default is 0. Optional.
+    /// Determines the offset of items to get from the database. With filters, it skips that many matching usenet downloads. Default is 0. Optional.
     pub offset: Option<i64>,
-    /// Determines the number of items to recieve per request. Default is 1000. Optional.
+    /// Determines the number of items to recieve per request. Default is 1000. Without filters, up to one more item may be returned. Optional.
     pub limit: Option<i64>,
     /// Exclude files from response. Optional
     pub files: Option<bool>,
-    /// Shows only active downloads. Optional
-    pub active: Option<bool>
+    /// Shows only active (true) or only inactive (false) downloads. Optional.
+    pub active: Option<bool>,
+    /// Shows only cached (true) or only uncached (false) usenet downloads. Optional.
+    pub cached: Option<bool>,
+    /// Shows only airlocked (true) or only not airlocked (false) usenet downloads. Optional.
+    pub airlocked: Option<bool>,
+    /// Shows only usenet downloads with at least one tag (true), or with no tags (false). Optional.
+    pub has_tags: Option<bool>,
+    /// Shows only usenet downloads with these tags, ignoring case. Repeat it for several tags. Optional.
+    pub tag: Option<Vec<String>>,
+    /// How several tags match. `any` (the default) needs one of them, `all` needs every one. Optional.
+    pub tag_match: Option<String>,
+    /// Shows only usenet downloads in one of these download states. Exact match, ignoring case. Repeat it for several states. Optional.
+    pub download_state: Option<Vec<String>>,
+    /// Shows only usenet downloads whose progress, from 0 to 1, passes every comparison given. Each value is `op:number`. Repeat it to combine comparisons, for example `progress=gte:0.5&progress=lt:1`. Optional.
+    pub progress: Option<Vec<String>>,
+    /// Shows only usenet downloads whose download speed, in bytes per second, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub download_speed: Option<Vec<String>>,
+    /// Shows only usenet downloads whose ETA, in seconds, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons, for example `eta=gte:60&eta=lt:3600`. Optional.
+    pub eta: Option<Vec<String>>,
+    /// Shows only usenet downloads whose size, in bytes, passes every comparison given. Each value is `op:number`, with a whole number. Repeat it to combine comparisons. Optional.
+    pub size: Option<Vec<String>>
 }
 
 /// struct for passing parameters to the method [`request_usenet_download_link`]
@@ -717,7 +737,7 @@ pub async fn get_usenet_cached_availability_batch(configuration: &configuration:
     }
 }
 
-/// ### Overview  Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+/// ### Overview  Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.  Without an `id`, the `data` key is a list of usenet downloads. With an `id`, it is that one usenet download as an object, not a list of one.  A field that has no value is `null`. The by id example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a usenet download is returned only when it matches all of them, for example `?download_state=failed&size=gt:1073741824`. `offset` and `limit` then page through the matching usenet downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` usenet downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a usenet download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `queued`, `paused`, `fetching`, `extracting`, `verifying`, `repairing`, `processing`, `completed`, `cached`, `missing`, `expired`, `reported missing`, `failed`, `failed (encrypted)`, `failed (uploading)`, and other `failed (<reason>)` states.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns usenet downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A usenet download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{\"detail\": [...]}`), not the usual response.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 pub async fn get_usenet_list(configuration: &configuration::Configuration, params: GetUsenetListParams) -> Result<models::GetUsenetListResponse, Error<GetUsenetListError>> {
 
     let uri_str = format!("{}/v1/api/usenet/mylist", configuration.base_path);
@@ -740,6 +760,54 @@ pub async fn get_usenet_list(configuration: &configuration::Configuration, param
     }
     if let Some(ref param_value) = params.active {
         req_builder = req_builder.query(&[("active", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.cached {
+        req_builder = req_builder.query(&[("cached", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.airlocked {
+        req_builder = req_builder.query(&[("airlocked", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.has_tags {
+        req_builder = req_builder.query(&[("has_tags", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.tag {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("tag".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("tag", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.tag_match {
+        req_builder = req_builder.query(&[("tag_match", &param_value.to_string())]);
+    }
+    if let Some(ref param_value) = params.download_state {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("download_state".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("download_state", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.progress {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("progress".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("progress", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.download_speed {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("download_speed".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("download_speed", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.eta {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("eta".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("eta", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
+    }
+    if let Some(ref param_value) = params.size {
+        req_builder = match "multi" {
+            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("size".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
+            _ => req_builder.query(&[("size", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
+        };
     }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());

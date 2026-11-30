@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GetUsenetListResponseDataInner {
-    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
-    pub id: Option<i64>,
+    #[serde(rename = "id")]
+    pub id: i64,
     #[serde(rename = "created_at", skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
     #[serde(rename = "updated_at", skip_serializing_if = "Option::is_none")]
@@ -64,9 +64,9 @@ pub struct GetUsenetListResponseDataInner {
 }
 
 impl GetUsenetListResponseDataInner {
-    pub fn new() -> GetUsenetListResponseDataInner {
+    pub fn new(id: i64) -> GetUsenetListResponseDataInner {
         GetUsenetListResponseDataInner {
-            id: None,
+            id,
             created_at: None,
             updated_at: None,
             auth_id: None,

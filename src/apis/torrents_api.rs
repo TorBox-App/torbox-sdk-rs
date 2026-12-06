@@ -240,7 +240,7 @@ pub enum AsyncCreateTorrentError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -251,9 +251,11 @@ pub enum AsyncCreateTorrentError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ControlQueuedTorrentsError {
+    Status401(models::ApiError),
     Status404(models::ApiError),
     Status410(models::ApiError),
     Status429(models::ApiError),
+    Status500(models::ApiError),
     UnknownValue(serde_json::Value),
 }
 
@@ -266,7 +268,7 @@ pub enum ControlTorrentError {
     Status403(models::ApiError),
     Status404(models::ApiError),
     Status409(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -281,7 +283,7 @@ pub enum CreateTorrentError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -297,7 +299,7 @@ pub enum EditTorrentItemError {
     Status403(models::ApiError),
     Status404(models::ApiError),
     Status409(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -312,7 +314,7 @@ pub enum ExportTorrentDataError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -323,9 +325,11 @@ pub enum ExportTorrentDataError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GetQueuedTorrentsError {
+    Status401(models::ApiError),
     Status404(models::ApiError),
     Status410(models::ApiError),
     Status429(models::ApiError),
+    Status500(models::ApiError),
     UnknownValue(serde_json::Value),
 }
 
@@ -337,7 +341,7 @@ pub enum GetTorrentCachedAvailabilityError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -352,7 +356,7 @@ pub enum GetTorrentCachedAvailabilityBatchError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -365,7 +369,7 @@ pub enum GetTorrentCachedAvailabilityBatchError {
 pub enum GetTorrentInfoError {
     Status400(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     UnknownValue(serde_json::Value),
@@ -377,7 +381,7 @@ pub enum GetTorrentInfoError {
 pub enum GetTorrentInfoFromFileError {
     Status400(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     UnknownValue(serde_json::Value),
@@ -390,7 +394,7 @@ pub enum GetTorrentListError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -402,7 +406,7 @@ pub enum GetTorrentListError {
 #[serde(untagged)]
 pub enum MagnetToFileError {
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     UnknownValue(serde_json::Value),
@@ -415,7 +419,7 @@ pub enum RequestTorrentDownloadLinkError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -428,7 +432,7 @@ pub enum RequestTorrentDownloadLinkError {
 pub enum RequestTorrentDownloadLinksGetError {
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -441,7 +445,7 @@ pub enum RequestTorrentDownloadLinksGetError {
 pub enum RequestTorrentDownloadLinksPostError {
     Status403(models::ApiError),
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -956,7 +960,7 @@ pub async fn get_torrent_info_from_file(configuration: &configuration::Configura
     }
 }
 
-/// ### Overview  Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.  Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.  A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.  #### Download States:  - \"downloading\" -> The torrent is currently downloading.  - \"uploading\" -> The torrent is currently seeding.  - \"stalled (no seeds)\" -> The torrent is trying to download, but there are no seeds connected to download from.  - \"paused\" -> The torrent is paused.  - \"completed\" -> The torrent is completely downloaded. Do not use this for download completion status.  - \"cached\" -> The torrent is cached from the server.  - \"metaDL\" -> The torrent is downloading metadata from the hoard.  - \"checkingResumeData\" -> The torrent is checking resumable data.   All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.  - The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 response in FastAPI's validation error format (`{\"detail\": [...]}`), not the usual response.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+/// ### Overview  Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.  Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.  A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.  #### Download States:  - \"downloading\" -> The torrent is currently downloading.  - \"uploading\" -> The torrent is currently seeding.  - \"stalled (no seeds)\" -> The torrent is trying to download, but there are no seeds connected to download from.  - \"paused\" -> The torrent is paused.  - \"completed\" -> The torrent is completely downloaded. Do not use this for download completion status.  - \"cached\" -> The torrent is cached from the server.  - \"metaDL\" -> The torrent is downloading metadata from the hoard.  - \"checkingResumeData\" -> The torrent is checking resumable data.   All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.  - The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 pub async fn get_torrent_list(configuration: &configuration::Configuration, params: GetTorrentListParams) -> Result<models::GetTorrentListResponse, Error<GetTorrentListError>> {
 
     let uri_str = format!("{}/v1/api/torrents/mylist", configuration.base_path);

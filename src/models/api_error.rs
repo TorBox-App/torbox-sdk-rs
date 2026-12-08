@@ -23,7 +23,7 @@ pub struct ApiError {
     /// What went wrong, in words.
     #[serde(rename = "detail")]
     pub detail: String,
-    /// Extra data for some errors, usually null.
+    /// Extra data for some errors, usually null. For `VALIDATION_ERROR` it is the list of problems, each with `loc`, `msg` and `type`.
     #[serde(rename = "data", default, with = "::serde_with::rust::double_option", skip_serializing_if = "Option::is_none")]
     pub data: Option<Option<serde_json::Value>>,
 }

@@ -55,7 +55,7 @@ pub enum Get30DayStatsError {
 #[serde(untagged)]
 pub enum GetChangelogsJsonError {
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -67,7 +67,7 @@ pub enum GetChangelogsJsonError {
 #[serde(untagged)]
 pub enum GetChangelogsRssFeedError {
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
     Status503(models::ApiError),
@@ -79,8 +79,9 @@ pub enum GetChangelogsRssFeedError {
 #[serde(untagged)]
 pub enum GetSpeedtestFilesError {
     Status404(models::ApiError),
-    Status422(models::HttpValidationError),
+    Status422(models::ApiError),
     Status429(models::ApiError),
+    Status500(models::ApiError),
     UnknownValue(serde_json::Value),
 }
 
@@ -100,6 +101,7 @@ pub enum GetStatsError {
 pub enum GetUpStatusError {
     Status404(models::ApiError),
     Status429(models::ApiError),
+    Status500(models::ApiError),
     Status502(String),
     UnknownValue(serde_json::Value),
 }

@@ -5,7 +5,7 @@ Async Rust client for the [TorBox API](https://api-docs.torbox.app) (reqwest + t
 [OpenAPI spec](https://api.torbox.app/openapi.json) and published automatically when the API changes.
 
 ```bash
-cargo add torbox@9.3.2026120701
+cargo add torbox@9.3.2026120800
 ```
 
 ## Quick start

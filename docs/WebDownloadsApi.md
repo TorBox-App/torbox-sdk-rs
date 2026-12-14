@@ -9,6 +9,7 @@ Method | HTTP request | Description
 [**create_web_download**](WebDownloadsApi.md#create_web_download) | **POST** /v1/api/webdl/createwebdownload | Create Web Download
 [**edit_web_download_item**](WebDownloadsApi.md#edit_web_download_item) | **PUT** /v1/api/webdl/editwebdownload | Edit Web Download Item
 [**get_hoster_list**](WebDownloadsApi.md#get_hoster_list) | **GET** /v1/api/webdl/hosters | Get Hoster List
+[**get_web_download**](WebDownloadsApi.md#get_web_download) | **GET** /v1/api/webdl/myitem | Get Web Download
 [**get_web_download_cached_availability**](WebDownloadsApi.md#get_web_download_cached_availability) | **GET** /v1/api/webdl/checkcached | Get Web Download Cached Availability
 [**get_web_download_cached_availability_batch**](WebDownloadsApi.md#get_web_download_cached_availability_batch) | **POST** /v1/api/webdl/checkcached | Get Web Download Cached Availability Batch
 [**get_web_download_list**](WebDownloadsApi.md#get_web_download_list) | **GET** /v1/api/webdl/mylist | Get Web Download List
@@ -84,7 +85,7 @@ Name | Type | Description  | Required | Notes
 
 ## create_web_download
 
-> models::CreateWebDownloadResponse create_web_download(link, password, name, as_queued, add_only_if_cached)
+> models::CreateWebDownloadResponse create_web_download(link, password, name, as_queued, add_only_if_cached, details)
 Create Web Download
 
 ### Overview  Creates a web download under your account. Simply send a link to any file on the internet. Once it has been checked, it will begin downloading assuming your account has available active download slots, and they aren't too large.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
@@ -99,6 +100,7 @@ Name | Type | Description  | Required | Notes
 **name** | Option<**String**> | The name you want the torrent to be. Optional. |  |
 **as_queued** | Option<**bool**> | Tells TorBox you want this web download.instantly queued. Optional. |  |[default to false]
 **add_only_if_cached** | Option<**bool**> | Only adds the download if it is cached on TorBox. If not cached, it won't be added. |  |[default to false]
+**details** | Option<**bool**> | Returns the web download in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can't be read. Queued adds don't return it. Optional. |  |[default to false]
 
 ### Return type
 
@@ -164,6 +166,38 @@ This endpoint does not need any parameter.
 ### Authorization
 
 No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+
+## get_web_download
+
+> models::GetWebDownloadResponse get_web_download(id, bypass_cache, files)
+Get Web Download
+
+### Overview  Gets one of the user's web downloads by its id. The `data` key is that web download as an object, with the same fields as an item of _Get Web Download List_. A web download that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.  A field that has no value is `null`. The second example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+
+### Parameters
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**id** | **i64** | The id of the web download to get. A positive whole number. Required. | [required] |
+**bypass_cache** | Option<**bool**> | Allows you to bypass the cached data, and always get fresh information. Optional. |  |[default to false]
+**files** | Option<**bool**> | Whether to include the web download's files. With false, `files` and `expires_at` are left out. Default is true. Optional. |  |[default to true]
+
+### Return type
+
+[**models::GetWebDownloadResponse**](GetWebDownloadResponse.md)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
 
 ### HTTP request headers
 
@@ -244,14 +278,14 @@ Name | Type | Description  | Required | Notes
 > models::GetWebDownloadListResponse get_web_download_list(id, bypass_cache, offset, limit, files, active, cached, airlocked, has_tags, tag, tag_match, download_state, progress, download_speed, eta, size)
 Get Web Download List
 
-### Overview  Gets the user's web download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live web downloads.  Without an `id`, the `data` key is a list of web downloads. With an `id`, it is that one web download as an object, not a list of one.  A field that has no value is `null`. The by id example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a web download is returned only when it matches all of them, for example `?download_state=downloading&size=gt:1073741824`. `offset` and `limit` then page through the matching web downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` web downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a web download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `cached`, `unpacking`, `decrypting`, `validating`, `transcoding`, `processing`, `completed`, `missing`, `expired`, `reported missing`, and failures named after the hoster, such as `failed (Mediafire Download)`.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns web downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A web download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+### Overview  Gets the user's web download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live web downloads.  The `data` key is a list of web downloads. To get one web download by its id, use _Get Web Download_ (`/v1/api/webdl/myitem`). `id` is deprecated: it still answers that one web download as an object, not a list.  A field that has no value is `null`. The second web download of the example shows as `null` every field of a web download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a web download is returned only when it matches all of them, for example `?download_state=downloading&size=gt:1073741824`. `offset` and `limit` then page through the matching web downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` web downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a web download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `cached`, `unpacking`, `decrypting`, `validating`, `transcoding`, `processing`, `completed`, `missing`, `expired`, `reported missing`, and failures named after the hoster, such as `failed (Mediafire Download)`.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns web downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A web download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | Option<**i64**> | Determines the web download requested, will return an object rather than list. Filters are ignored. Optional. |  |
+**id** | Option<**i64**> | Deprecated, use /v1/api/webdl/myitem. Returns that one web download as an object rather than a list. Filters are ignored. Optional. |  |
 **bypass_cache** | Option<**bool**> | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. |  |[default to false]
 **offset** | Option<**i64**> | Determines the offset of items to get from the database. With filters, it skips that many matching web downloads. Default is 0. Optional. |  |[default to 0]
 **limit** | Option<**i64**> | Determines the number of items to recieve per request. Default is 1000. Without filters, up to one more item may be returned. Optional. |  |[default to 1000]

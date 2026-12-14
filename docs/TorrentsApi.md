@@ -11,6 +11,7 @@ Method | HTTP request | Description
 [**edit_torrent_item**](TorrentsApi.md#edit_torrent_item) | **PUT** /v1/api/torrents/edittorrent | Edit Torrent Item
 [**export_torrent_data**](TorrentsApi.md#export_torrent_data) | **GET** /v1/api/torrents/exportdata | Export Torrent Data
 [**get_queued_torrents**](TorrentsApi.md#get_queued_torrents) | **GET** /v1/api/torrents/getqueued | Get Queued Torrents
+[**get_torrent**](TorrentsApi.md#get_torrent) | **GET** /v1/api/torrents/myitem | Get Torrent
 [**get_torrent_cached_availability**](TorrentsApi.md#get_torrent_cached_availability) | **GET** /v1/api/torrents/checkcached | Get Torrent Cached Availability
 [**get_torrent_cached_availability_batch**](TorrentsApi.md#get_torrent_cached_availability_batch) | **POST** /v1/api/torrents/checkcached | Get Torrent Cached Availability Batch
 [**get_torrent_info**](TorrentsApi.md#get_torrent_info) | **GET** /v1/api/torrents/torrentinfo | Get Torrent Info
@@ -118,7 +119,7 @@ Name | Type | Description  | Required | Notes
 
 ## create_torrent
 
-> models::CreateTorrentResponse create_torrent(file, magnet, seed, allow_zip, name, as_queued, add_only_if_cached)
+> models::CreateTorrentResponse create_torrent(file, magnet, seed, allow_zip, name, as_queued, add_only_if_cached, details)
 Create Torrent
 
 ### Overview  Creates a torrent under your account. Simply send **either** a magnet link, or a torrent file. Once they have been checked, they will begin downloading assuming your account has available active download slots, and they aren't too large.  ### Rate Limits  This endpoint has two limits that apply at the same time:  - **300 requests per minute:** a shared ceiling that _every_ request counts against, whether the torrent is cached or uncached.  - **60 uncached torrents per hour:** an additional, stricter limit that only uncached torrents count against. A request sent with `add_only_if_cached` is not counted, because it adds nothing when the torrent is not cached. It is counted when it is also sent with `as_queued`, because a queued torrent is added whether it is cached or not.   The important thing is that cached and uncached requests both draw from the same 300/min pool, but uncached requests _also_ draw from their own separate 60/hour pool. An uncached request therefore counts twice: once against the per-minute limit, and once against the per-hour uncached limit.  **Example:** In a single minute you add 250 cached + 50 uncached torrents. That's 300 total, so you've hit the per-minute limit for that minute. But those 50 uncached torrents also came out of your 60/hour uncached budget, leaving only **10 uncached torrents** for the remaining 59 minutes of that hour. (You could still add plenty more _cached_ torrents during that hour, since cached requests aren't capped hourly: only by the 300/min ceiling.)  ### Authorization  Requires an API key using the Authorization Bearer Header. 
@@ -135,6 +136,7 @@ Name | Type | Description  | Required | Notes
 **name** | Option<**String**> | The name you want the torrent to be. Optional. |  |
 **as_queued** | Option<**bool**> | Tells TorBox you want this torrent instantly queued. This is bypassed if user is on free plan, and will process the request as normal in this case. Optional. |  |[default to false]
 **add_only_if_cached** | Option<**bool**> | Only adds the download if it is cached on TorBox. If not cached, it won't be added. |  |[default to false]
+**details** | Option<**bool**> | Returns the torrent in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can't be read. Queued adds don't return it. Optional. |  |[default to false]
 
 ### Return type
 
@@ -227,6 +229,38 @@ This endpoint does not need any parameter.
 ### Return type
 
  (empty response body)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+
+## get_torrent
+
+> models::GetTorrentResponse get_torrent(id, bypass_cache, files)
+Get Torrent
+
+### Overview  Gets one of the user's torrents by its id. The `data` key is that torrent as an object, with the same fields as an item of _Get Torrent List_. A torrent that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.  A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+
+### Parameters
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**id** | **i64** | The id of the torrent to get. A positive whole number. Required. | [required] |
+**bypass_cache** | Option<**bool**> | Allows you to bypass the cached data, and always get fresh information. Optional. |  |[default to false]
+**files** | Option<**bool**> | Whether to include the torrent's files. With false, `files` and `expires_at` are left out. Default is true. Optional. |  |[default to true]
+
+### Return type
+
+[**models::GetTorrentResponse**](GetTorrentResponse.md)
 
 ### Authorization
 
@@ -378,14 +412,14 @@ No authorization required
 > models::GetTorrentListResponse get_torrent_list(id, bypass_cache, offset, limit, files, active, cached, airlocked, has_tags, tag, tag_match, download_state, progress, download_speed, eta, size, private, seed, has_magnet, seeds, peers, upload_speed, ratio)
 Get Torrent List
 
-### Overview  Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.  Without an `id`, the `data` key is a list of torrents. With an `id`, it is that one torrent as an object, not a list of one.  A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.  #### Download States:  - \"downloading\" -> The torrent is currently downloading.  - \"uploading\" -> The torrent is currently seeding.  - \"stalled (no seeds)\" -> The torrent is trying to download, but there are no seeds connected to download from.  - \"paused\" -> The torrent is paused.  - \"completed\" -> The torrent is completely downloaded. Do not use this for download completion status.  - \"cached\" -> The torrent is cached from the server.  - \"metaDL\" -> The torrent is downloading metadata from the hoard.  - \"checkingResumeData\" -> The torrent is checking resumable data.   All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.  - The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+### Overview  Gets the user's torrent list. This gives you the needed information to perform other torrent actions. This information only gets updated every 600 seconds, or when the _Request Update On Torrent_ request is sent to the _relay API_.  The `data` key is a list of torrents. To get one torrent by its id, use _Get Torrent_ (`/v1/api/torrents/myitem`). `id` is deprecated: it still answers that one torrent as an object, not a list.  A field that has no value is `null`. A torrent added from a torrent file or from the cache has no `magnet`, `files` is `null` until the download has finished, and inside `files` both `md5` and `opensubtitles_hash` can be `null`: an `md5` is only computed for a zipped download.  #### Download States:  - \"downloading\" -> The torrent is currently downloading.  - \"uploading\" -> The torrent is currently seeding.  - \"stalled (no seeds)\" -> The torrent is trying to download, but there are no seeds connected to download from.  - \"paused\" -> The torrent is paused.  - \"completed\" -> The torrent is completely downloaded. Do not use this for download completion status.  - \"cached\" -> The torrent is cached from the server.  - \"metaDL\" -> The torrent is downloading metadata from the hoard.  - \"checkingResumeData\" -> The torrent is checking resumable data.   All other statuses are basic qBittorrent states. [Check out here for the full list](https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-4.1)#torrent-management).  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a torrent is returned only when it matches all of them. `offset` and `limit` then page through the matching torrents, so a filtered request returns at most `limit` torrents.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a torrent needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it.  - The number filters (`progress`, `download_speed`, `eta`, `size`, `seeds`, `peers`, `upload_speed` and `ratio`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns torrents with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` and `ratio` accept decimals (`progress=gte:0.5`); the other filters take whole numbers. A torrent with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | Option<**i64**> | Determines the torrent requested, will return an object rather than list. Filters are ignored. Optional. |  |
+**id** | Option<**i64**> | Deprecated, use /v1/api/torrents/myitem. Returns that one torrent as an object rather than a list. Filters are ignored. Optional. |  |
 **bypass_cache** | Option<**bool**> | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. |  |[default to false]
 **offset** | Option<**i64**> | Determines the offset of items to get from the database. With filters, it skips that many matching torrents. Default is 0. Optional. |  |[default to 0]
 **limit** | Option<**i64**> | Determines the number of items to recieve per request. Default is 1000. Optional. |  |[default to 1000]

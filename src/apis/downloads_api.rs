@@ -57,6 +57,12 @@ pub struct GetDownloadListParams {
     pub webdl_id: Option<Vec<i64>>
 }
 
+/// struct for passing parameters to the method [`report_download`]
+#[derive(Clone, Debug, Default)]
+pub struct ReportDownloadParams {
+    pub download_report_query: models::DownloadReportQuery
+}
+
 /// struct for passing parameters to the method [`search_downloads`]
 #[derive(Clone, Debug, Default)]
 pub struct SearchDownloadsParams {
@@ -84,6 +90,21 @@ pub enum GetDownloadListError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
+    Status422(models::ApiError),
+    Status429(models::ApiError),
+    Status500(models::ApiError),
+    Status503(models::ApiError),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`report_download`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ReportDownloadError {
+    Status401(models::ApiError),
+    Status403(models::ApiError),
+    Status404(models::ApiError),
+    Status409(models::ApiError),
     Status422(models::ApiError),
     Status429(models::ApiError),
     Status500(models::ApiError),
@@ -227,6 +248,45 @@ pub async fn get_download_list(configuration: &configuration::Configuration, par
     } else {
         let content = resp.text().await?;
         let entity: Option<GetDownloadListError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(ResponseContent { status, content, entity }))
+    }
+}
+
+/// ### Overview  Reports one of the user's downloads to the TorBox Safety team, for example because it contains malware, is missing files or does not work. The download is named by its `id` and `type`, and must belong to the user: an ID that does not exist, or that belongs to another user, returns a 404 `ITEM_NOT_FOUND`.  A user can have one open report per download. While an earlier report of the same download by the same user is still pending, another report returns a 409 `DUPLICATE_ITEM` and nothing is saved, whatever its reason. Once the TorBox Safety team has approved or rejected that report, the download can be reported again.  ### Reasons  `reason` must be one of:  - `not_working`  - `malware`  - `copyright`  - `slow_download`  - `illicit_content`  - `missing_files`  `reason` and `type` ignore case. Any other value, or a `comment` longer than 500 characters, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+pub async fn report_download(configuration: &configuration::Configuration, params: ReportDownloadParams) -> Result<models::ReportDownloadResponse, Error<ReportDownloadError>> {
+
+    let uri_str = format!("{}/v1/api/downloads/report", configuration.base_path);
+    let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
+
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+    req_builder = req_builder.json(&params.download_report_query);
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ReportDownloadResponse`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ReportDownloadResponse`")))),
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<ReportDownloadError> = serde_json::from_str(&content).ok();
         Err(Error::ResponseError(ResponseContent { status, content, entity }))
     }
 }

@@ -19,6 +19,8 @@ pub struct CreateUsenetDownloadResponseData {
     pub usenetdownload_id: Option<i64>,
     #[serde(rename = "auth_id", skip_serializing_if = "Option::is_none")]
     pub auth_id: Option<String>,
+    #[serde(rename = "details", skip_serializing_if = "Option::is_none")]
+    pub details: Option<models::CreateUsenetDownloadResponseDataDetails>,
 }
 
 impl CreateUsenetDownloadResponseData {
@@ -27,6 +29,7 @@ impl CreateUsenetDownloadResponseData {
             hash: None,
             usenetdownload_id: None,
             auth_id: None,
+            details: None,
         }
     }
 }

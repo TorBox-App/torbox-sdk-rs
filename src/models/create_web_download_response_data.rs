@@ -23,6 +23,8 @@ pub struct CreateWebDownloadResponseData {
     pub jdownloader_id: Option<Option<serde_json::Value>>,
     #[serde(rename = "link_list", skip_serializing_if = "Option::is_none")]
     pub link_list: Option<Vec<String>>,
+    #[serde(rename = "details", skip_serializing_if = "Option::is_none")]
+    pub details: Option<models::CreateWebDownloadResponseDataDetails>,
 }
 
 impl CreateWebDownloadResponseData {
@@ -33,6 +35,7 @@ impl CreateWebDownloadResponseData {
             auth_id: None,
             jdownloader_id: None,
             link_list: None,
+            details: None,
         }
     }
 }

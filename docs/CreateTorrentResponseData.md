@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 **hash** | Option<**String**> |  | [optional]
 **torrent_id** | Option<**i64**> |  | [optional]
 **auth_id** | Option<**String**> |  | [optional]
+**details** | Option<[**models::CreateTorrentResponseDataDetails**](CreateTorrentResponseDataDetails.md)> |  | [optional]
 **name** | Option<**String**> |  | [optional]
 **queued_id** | Option<**i64**> |  | [optional]
 

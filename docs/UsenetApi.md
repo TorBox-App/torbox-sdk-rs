@@ -12,6 +12,7 @@ Method | HTTP request | Description
 [**get_news_server_connection_information**](UsenetApi.md#get_news_server_connection_information) | **GET** /v1/api/usenet/provider/connection | Get News Server Connection Information
 [**get_usenet_cached_availability**](UsenetApi.md#get_usenet_cached_availability) | **GET** /v1/api/usenet/checkcached | Get Usenet Cached Availability
 [**get_usenet_cached_availability_batch**](UsenetApi.md#get_usenet_cached_availability_batch) | **POST** /v1/api/usenet/checkcached | Get Usenet Cached Availability Batch
+[**get_usenet_download**](UsenetApi.md#get_usenet_download) | **GET** /v1/api/usenet/myitem | Get Usenet Download
 [**get_usenet_list**](UsenetApi.md#get_usenet_list) | **GET** /v1/api/usenet/mylist | Get Usenet List
 [**request_usenet_download_link**](UsenetApi.md#request_usenet_download_link) | **GET** /v1/api/usenet/requestdl | Request Download Link
 [**request_usenet_download_links_get**](UsenetApi.md#request_usenet_download_links_get) | **GET** /v1/api/usenet/requestdl/batch | Request Download Links - GET
@@ -88,7 +89,7 @@ Name | Type | Description  | Required | Notes
 
 ## create_usenet_download
 
-> models::CreateUsenetDownloadResponse create_usenet_download(link, file, name, password, post_processing, as_queued, add_only_if_cached)
+> models::CreateUsenetDownloadResponse create_usenet_download(link, file, name, password, post_processing, as_queued, add_only_if_cached, details)
 Create Usenet Download
 
 ### Overview  Creates a usenet download under your account. Simply send **either** a link, or an nzb file. Once they have been checked, they will begin downloading assuming your account has available active download slots, and they aren't too large.  #### Post Processing Options:  All post processing options that the Usenet client will perform before TorBox's own processing to make the files available. It is recommended you either don't send this parameter, or keep it at `-1` for default, which will give only the wanted files.  - `-1`, Default. This runs repairs, and extractions as well as deletes the source files leaving only the wanted downloaded files.  - `0`, None. No post-processing at all. Just download all the files (including all PAR2). TorBox will still do its normal processing to make the download available, but no repairs, or extraction will take place.  - `1`, Repair. Download files and do a PAR2 verification. If the verification fails, download more PAR2 files and attempt to repair the files.  - `2`, Repair and Unpack. Download all files, do a PAR2 verification and unpack the files. The final folder will also include the RAR and ZIP files.  - `3`, Repair, Unpack and Delete. Download all files, do a PAR2 verification, unpack the files to the final folder and delete the source files.   ### Authorization  Requires an API key using the Authorization Bearer Header. 
@@ -105,6 +106,7 @@ Name | Type | Description  | Required | Notes
 **post_processing** | Option<**i64**> | The post processing option to use. Read the overview for the options. Default is -1. Optional. |  |[default to -1]
 **as_queued** | Option<**bool**> | Tells TorBox you want this usenet download.instantly queued. Optional. |  |[default to false]
 **add_only_if_cached** | Option<**bool**> | Only adds the download if it is cached on TorBox. If not cached, it won't be added. |  |[default to false]
+**details** | Option<**bool**> | Returns the usenet download in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can't be read. Queued adds don't return it. Optional. |  |[default to false]
 
 ### Return type
 
@@ -272,19 +274,51 @@ Name | Type | Description  | Required | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## get_usenet_list
+## get_usenet_download
 
-> models::GetUsenetListResponse get_usenet_list(id, bypass_cache, offset, limit, files, active, cached, airlocked, has_tags, tag, tag_match, download_state, progress, download_speed, eta, size)
-Get Usenet List
+> models::GetUsenetDownloadResponse get_usenet_download(id, bypass_cache, files)
+Get Usenet Download
 
-### Overview  Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.  Without an `id`, the `data` key is a list of usenet downloads. With an `id`, it is that one usenet download as an object, not a list of one.  A field that has no value is `null`. The by id example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a usenet download is returned only when it matches all of them, for example `?download_state=failed&size=gt:1073741824`. `offset` and `limit` then page through the matching usenet downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` usenet downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a usenet download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `queued`, `paused`, `fetching`, `extracting`, `verifying`, `repairing`, `processing`, `completed`, `cached`, `missing`, `expired`, `reported missing`, `failed`, `failed (encrypted)`, `failed (uploading)`, and other `failed (<reason>)` states.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns usenet downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A usenet download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+### Overview  Gets one of the user's usenet downloads by its id. The `data` key is that usenet download as an object, with the same fields as an item of _Get Usenet List_. A usenet download that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.  A field that has no value is `null`. The second example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | Option<**i64**> | Determines the usenet download requested, will return an object rather than list. Filters are ignored. Optional. |  |
+**id** | **i64** | The id of the usenet download to get. A positive whole number. Required. | [required] |
+**bypass_cache** | Option<**bool**> | Allows you to bypass the cached data, and always get fresh information. Optional. |  |[default to false]
+**files** | Option<**bool**> | Whether to include the usenet download's files. With false, `files` and `expires_at` are left out. Default is true. Optional. |  |[default to true]
+
+### Return type
+
+[**models::GetUsenetDownloadResponse**](GetUsenetDownloadResponse.md)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+
+## get_usenet_list
+
+> models::GetUsenetListResponse get_usenet_list(id, bypass_cache, offset, limit, files, active, cached, airlocked, has_tags, tag, tag_match, download_state, progress, download_speed, eta, size)
+Get Usenet List
+
+### Overview  Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.  The `data` key is a list of usenet downloads. To get one usenet download by its id, use _Get Usenet Download_ (`/v1/api/usenet/myitem`). `id` is deprecated: it still answers that one usenet download as an object, not a list.  A field that has no value is `null`. The second usenet download of the example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a usenet download is returned only when it matches all of them, for example `?download_state=failed&size=gt:1073741824`. `offset` and `limit` then page through the matching usenet downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` usenet downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a usenet download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `queued`, `paused`, `fetching`, `extracting`, `verifying`, `repairing`, `processing`, `completed`, `cached`, `missing`, `expired`, `reported missing`, `failed`, `failed (encrypted)`, `failed (uploading)`, and other `failed (<reason>)` states.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns usenet downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A usenet download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+
+### Parameters
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**id** | Option<**i64**> | Deprecated, use /v1/api/usenet/myitem. Returns that one usenet download as an object rather than a list. Filters are ignored. Optional. |  |
 **bypass_cache** | Option<**bool**> | Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls. |  |[default to false]
 **offset** | Option<**i64**> | Determines the offset of items to get from the database. With filters, it skips that many matching usenet downloads. Default is 0. Optional. |  |[default to 0]
 **limit** | Option<**i64**> | Determines the number of items to recieve per request. Default is 1000. Without filters, up to one more item may be returned. Optional. |  |[default to 1000]

@@ -57,7 +57,9 @@ pub struct CreateUsenetDownloadParams {
     /// Tells TorBox you want this usenet download.instantly queued. Optional.
     pub as_queued: Option<bool>,
     /// Only adds the download if it is cached on TorBox. If not cached, it won't be added.
-    pub add_only_if_cached: Option<bool>
+    pub add_only_if_cached: Option<bool>,
+    /// Returns the usenet download in data.details. A cached add returns the cached item. An uncached add returns what the database has right after the add, or null if it can't be read. Queued adds don't return it. Optional.
+    pub details: Option<bool>
 }
 
 /// struct for passing parameters to the method [`edit_usenet_item`]
@@ -87,10 +89,21 @@ pub struct GetUsenetCachedAvailabilityBatchParams {
     pub check_cached: Option<models::CheckCached>
 }
 
+/// struct for passing parameters to the method [`get_usenet_download`]
+#[derive(Clone, Debug, Default)]
+pub struct GetUsenetDownloadParams {
+    /// The id of the usenet download to get. A positive whole number. Required.
+    pub id: i64,
+    /// Allows you to bypass the cached data, and always get fresh information. Optional.
+    pub bypass_cache: Option<bool>,
+    /// Whether to include the usenet download's files. With false, `files` and `expires_at` are left out. Default is true. Optional.
+    pub files: Option<bool>
+}
+
 /// struct for passing parameters to the method [`get_usenet_list`]
 #[derive(Clone, Debug, Default)]
 pub struct GetUsenetListParams {
-    /// Determines the usenet download requested, will return an object rather than list. Filters are ignored. Optional.
+    /// Deprecated, use /v1/api/usenet/myitem. Returns that one usenet download as an object rather than a list. Filters are ignored. Optional.
     pub id: Option<i64>,
     /// Allows you to bypass the cached data, and always get fresh information. Useful if constantly querying for fresh download stats. Otherwise, we request that you save our database a few calls.
     pub bypass_cache: Option<bool>,
@@ -279,6 +292,20 @@ pub enum GetUsenetCachedAvailabilityError {
 #[serde(untagged)]
 pub enum GetUsenetCachedAvailabilityBatchError {
     Status400(models::ApiError),
+    Status401(models::ApiError),
+    Status403(models::ApiError),
+    Status404(models::ApiError),
+    Status422(models::ApiError),
+    Status429(models::ApiError),
+    Status500(models::ApiError),
+    Status503(models::ApiError),
+    UnknownValue(serde_json::Value),
+}
+
+/// struct for typed errors of method [`get_usenet_download`]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GetUsenetDownloadError {
     Status401(models::ApiError),
     Status403(models::ApiError),
     Status404(models::ApiError),
@@ -496,6 +523,9 @@ pub async fn create_usenet_download(configuration: &configuration::Configuration
     }
     if let Some(param_value) = params.add_only_if_cached {
         multipart_form = multipart_form.text("add_only_if_cached", param_value.to_string());
+    }
+    if let Some(param_value) = params.details {
+        multipart_form = multipart_form.text("details", param_value.to_string());
     }
     req_builder = req_builder.multipart(multipart_form);
 
@@ -738,7 +768,52 @@ pub async fn get_usenet_cached_availability_batch(configuration: &configuration:
     }
 }
 
-/// ### Overview  Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.  Without an `id`, the `data` key is a list of usenet downloads. With an `id`, it is that one usenet download as an object, not a list of one.  A field that has no value is `null`. The by id example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a usenet download is returned only when it matches all of them, for example `?download_state=failed&size=gt:1073741824`. `offset` and `limit` then page through the matching usenet downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` usenet downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a usenet download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `queued`, `paused`, `fetching`, `extracting`, `verifying`, `repairing`, `processing`, `completed`, `cached`, `missing`, `expired`, `reported missing`, `failed`, `failed (encrypted)`, `failed (uploading)`, and other `failed (<reason>)` states.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns usenet downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A usenet download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+/// ### Overview  Gets one of the user's usenet downloads by its id. The `data` key is that usenet download as an object, with the same fields as an item of _Get Usenet List_. A usenet download that does not exist, or that belongs to another user, answers 404 with `success` true and `data` null.  A field that has no value is `null`. The second example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+pub async fn get_usenet_download(configuration: &configuration::Configuration, params: GetUsenetDownloadParams) -> Result<models::GetUsenetDownloadResponse, Error<GetUsenetDownloadError>> {
+
+    let uri_str = format!("{}/v1/api/usenet/myitem", configuration.base_path);
+    let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
+
+    if let Some(ref param_value) = params.bypass_cache {
+        req_builder = req_builder.query(&[("bypass_cache", &param_value.to_string())]);
+    }
+    req_builder = req_builder.query(&[("id", &params.id.to_string())]);
+    if let Some(ref param_value) = params.files {
+        req_builder = req_builder.query(&[("files", &param_value.to_string())]);
+    }
+    if let Some(ref user_agent) = configuration.user_agent {
+        req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
+    }
+    if let Some(ref token) = configuration.bearer_access_token {
+        req_builder = req_builder.bearer_auth(token.to_owned());
+    };
+
+    let req = req_builder.build()?;
+    let resp = configuration.client.execute(req).await?;
+
+    let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
+
+    if !status.is_client_error() && !status.is_server_error() {
+        let content = resp.text().await?;
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::GetUsenetDownloadResponse`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::GetUsenetDownloadResponse`")))),
+        }
+    } else {
+        let content = resp.text().await?;
+        let entity: Option<GetUsenetDownloadError> = serde_json::from_str(&content).ok();
+        Err(Error::ResponseError(ResponseContent { status, content, entity }))
+    }
+}
+
+/// ### Overview  Gets the user's usenet download list. This gives you the needed information to perform other usenet actions. Unlike Torrents, this information is updated on its own every 5 seconds for live usenet downloads.  The `data` key is a list of usenet downloads. To get one usenet download by its id, use _Get Usenet Download_ (`/v1/api/usenet/myitem`). `id` is deprecated: it still answers that one usenet download as an object, not a list.  A field that has no value is `null`. The second usenet download of the example shows as `null` every field of a usenet download that can be, and inside `files` both `md5` and `opensubtitles_hash` can be `null`.  ### Filtering  Every filter is optional. With none set, the list works as before. Several filters combine with AND: a usenet download is returned only when it matches all of them, for example `?download_state=failed&size=gt:1073741824`. `offset` and `limit` then page through the matching usenet downloads.  - Without filters, the list may return one more item than `limit` (`limit + 1`). With a filter set it returns at most `limit` usenet downloads.  - `tag` can be repeated (`?tag=favorite&tag=important`). With `tag_match=any`, the default, a usenet download needs at least one of the tags. With `tag_match=all` it needs every one of them. Tags are compared ignoring case.  - `download_state` can be repeated, and matches the whole state exactly, ignoring case. Give the full text, for example `failed (uploading)`: `failed` alone does not match it. Common states are `downloading`, `queued`, `paused`, `fetching`, `extracting`, `verifying`, `repairing`, `processing`, `completed`, `cached`, `missing`, `expired`, `reported missing`, `failed`, `failed (encrypted)`, `failed (uploading)`, and other `failed (<reason>)` states.  - The number filters (`progress`, `download_speed`, `eta` and `size`) take `op:number` values, where `op` is `gt` (greater than), `gte` (at least), `lt` (less than), `lte` (at most) or `eq` (equal to). Repeat a filter to combine comparisons: `?eta=gte:60&eta=lt:3600` returns usenet downloads with an ETA of at least one minute and under one hour. Every comparison must hold. `progress` accepts decimals (`progress=gte:0.5`); the other filters take whole numbers. A usenet download with no value for the field never matches. `eq` compares decimals exactly, so on `progress` it is meant for `eq:0` and `eq:1`.  - Bounds that contradict each other, such as `progress=gt:0.9&progress=lt:0.1`, return an empty list.  - Filtered results come from a cache and can be up to 300 seconds old, or 3 seconds old with `bypass_cache=true`.  - `id` ignores every filter.  - Torrent-only filters (`private`, `seed`, `has_magnet`, `seeds`, `peers`, `upload_speed`, `ratio`) do not apply here and are ignored.  - A value of the wrong type, such as `size=gt:abc`, `size=100` (no operator), `size=gt:1.5` (a decimal for a whole-number field) or `tag_match=some`, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
 pub async fn get_usenet_list(configuration: &configuration::Configuration, params: GetUsenetListParams) -> Result<models::GetUsenetListResponse, Error<GetUsenetListError>> {
 
     let uri_str = format!("{}/v1/api/usenet/mylist", configuration.base_path);

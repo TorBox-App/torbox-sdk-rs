@@ -5,6 +5,7 @@ All URIs are relative to *https://api.torbox.app*
 Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**get_download_list**](DownloadsApi.md#get_download_list) | **GET** /v1/api/downloads/mylist | Get Download List
+[**report_download**](DownloadsApi.md#report_download) | **POST** /v1/api/downloads/report | Report Download
 [**search_downloads**](DownloadsApi.md#search_downloads) | **GET** /v1/api/downloads/search | Search Downloads
 
 
@@ -52,6 +53,36 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: application/json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+
+## report_download
+
+> models::ReportDownloadResponse report_download(download_report_query)
+Report Download
+
+### Overview  Reports one of the user's downloads to the TorBox Safety team, for example because it contains malware, is missing files or does not work. The download is named by its `id` and `type`, and must belong to the user: an ID that does not exist, or that belongs to another user, returns a 404 `ITEM_NOT_FOUND`.  A user can have one open report per download. While an earlier report of the same download by the same user is still pending, another report returns a 409 `DUPLICATE_ITEM` and nothing is saved, whatever its reason. Once the TorBox Safety team has approved or rejected that report, the download can be reported again.  ### Reasons  `reason` must be one of:  - `not_working`  - `malware`  - `copyright`  - `slow_download`  - `illicit_content`  - `missing_files`  `reason` and `type` ignore case. Any other value, or a `comment` longer than 500 characters, returns a 422 `VALIDATION_ERROR`, with each problem in `data`.  ### Authorization  Requires an API key using the Authorization Bearer Header. 
+
+### Parameters
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**download_report_query** | [**DownloadReportQuery**](DownloadReportQuery.md) |  | [required] |
+
+### Return type
+
+[**models::ReportDownloadResponse**](ReportDownloadResponse.md)
+
+### Authorization
+
+[ApiKey](../README.md#ApiKey)
+
+### HTTP request headers
+
+- **Content-Type**: application/json
 - **Accept**: application/json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

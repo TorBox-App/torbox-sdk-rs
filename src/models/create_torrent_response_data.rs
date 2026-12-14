@@ -19,6 +19,8 @@ pub struct CreateTorrentResponseData {
     pub torrent_id: Option<i64>,
     #[serde(rename = "auth_id", skip_serializing_if = "Option::is_none")]
     pub auth_id: Option<String>,
+    #[serde(rename = "details", skip_serializing_if = "Option::is_none")]
+    pub details: Option<models::CreateTorrentResponseDataDetails>,
     #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(rename = "queued_id", skip_serializing_if = "Option::is_none")]
@@ -31,6 +33,7 @@ impl CreateTorrentResponseData {
             hash: None,
             torrent_id: None,
             auth_id: None,
+            details: None,
             name: None,
             queued_id: None,
         }
